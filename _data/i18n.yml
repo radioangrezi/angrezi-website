@@ -28,7 +28,7 @@ marquee_welcome:
 marquee_notify:
   en: "Notification when on air?"
   de: "Benachrichtigung, wenn wir auf Sendung sind?"
-marquee_on_air_now:          # followed by the show name from the server
+marquee_on_air_now: # followed by the show name from the server
   en: "On Air Now"
   de: "Jetzt auf Sendung"
 marquee_live_from_studio:
@@ -51,10 +51,10 @@ player_pause:
 player_error:
   en: "Error"
   de: "Fehler"
-player_hint:                 # tooltip under the button
+player_hint: # tooltip under the button
   en: "Press Space to play / pause"
   de: "Leertaste: Abspielen / Pause"
-player_aria:                 # read out by screen readers
+player_aria: # read out by screen readers
   en: "Play or pause the livestream (Spacebar)"
   de: "Livestream abspielen oder pausieren (Leertaste)"
 
@@ -70,7 +70,7 @@ propose_show:
 telegram:
   en: "ON-AIR-<i>bing</i> via Telegram"
   de: "ON-AIR-<i>bing</i> per Telegram"
-mailinglist_placeholder:     # grey text inside the e-mail field (no HTML here)
+mailinglist_placeholder: # grey text inside the e-mail field (no HTML here)
   en: "become a friend of the mailing list"
   de: "werde Freund*in der Mailingliste"
 
@@ -105,14 +105,51 @@ schedule_fail_title:
 schedule_fail_text:
   en: "Can't connect to the studio: Schedule currently not available right now. Sorry!"
   de: "Keine Verbindung zum Studio: Der Sendeplan ist gerade nicht verfügbar. Sorry!"
+schedule_heading:
+  en: "PROGRAMME"
+  de: "PROGRAMM"
+schedule_this_week:
+  en: "THIS WEEK"
+  de: "DIESE WOCHE"
+schedule_next_week:
+  en: "NEXT WEEK"
+  de: "NÄCHSTE WOCHE"
 
 # --- Date names used for the schedule dates (keep 7 days / 12 months, Sunday first)
 weekdays:
   en: [Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]
   de: [Sonntag, Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag]
 months:
-  en: [January, February, March, April, May, June, July, August, September, October, November, December]
-  de: [Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember]
+  en:
+    [
+      January,
+      February,
+      March,
+      April,
+      May,
+      June,
+      July,
+      August,
+      September,
+      October,
+      November,
+      December,
+    ]
+  de:
+    [
+      Januar,
+      Februar,
+      März,
+      April,
+      Mai,
+      Juni,
+      Juli,
+      August,
+      September,
+      Oktober,
+      November,
+      Dezember,
+    ]
 
 # --- Footer ----------------------------------------------------------
 footer_about:

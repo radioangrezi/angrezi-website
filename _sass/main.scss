@@ -867,3 +867,62 @@ input[type=submit]:hover {
     line-height: 30px;
     text-align: center;
   }
+
+/* ---------- Schedule: week grid (home page, assets/js/airtime-schedule.js) ---------- */
+.show-section { display: block; }
+
+.schedule-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: 0.25rem 1rem; padding: 0.9rem 1.5rem; border-bottom: 1px solid black;
+}
+.schedule-title { margin: 0; font-family: 'Sporting Grotesque_Bold', 'Millimetre', Arial; font-size: 1.25rem; letter-spacing: 0.02em; }
+.schedule-tz { font-size: 0.85rem; }
+
+.schedule-weekbar {
+  padding: 0.45rem 1.5rem; background: black; color: #ffff00;
+  font-family: 'Sporting Grotesque_Bold', Arial; font-size: 0.85rem; letter-spacing: 0.04em;
+}
+
+.schedule-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.schedule-week:not(:last-child) .schedule-grid { border-bottom: 1px solid black; }
+.schedule-col { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid black; }
+.schedule-col:last-child { border-right: 0; }
+.schedule-col.is-past { opacity: 0.45; }
+.schedule-dayhead {
+  padding: 0.45rem 0.75rem; border-bottom: 1px solid black;
+  font-family: 'Sporting Grotesque_Bold', Arial; font-size: 0.85rem; letter-spacing: 0.02em;
+}
+.schedule-col.is-today .schedule-dayhead { background: black; color: #ffff00; }
+.schedule-cards { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; min-height: 5rem; }
+.schedule-none { font-size: 0.9rem; }
+
+.show-section article.schedule-card {
+  display: flex; flex-direction: column; gap: 0.3rem; margin: 0; padding: 0.65rem 0.7rem 0.75rem;
+  text-align: left; outline: none; background: transparent;
+  border: 1px solid black; box-shadow: 3px 3px 0 0 black;
+}
+.schedule-time {
+  align-self: flex-start; margin: 0.7rem 0 0.45rem;
+  font-family: 'Sporting Grotesque_Bold', 'Millimetre', Arial; font-weight: bold;
+  font-size: clamp(1.2rem, 1.8vw, 1.6rem); line-height: 1; white-space: nowrap;
+  transform: rotate(-6deg); transform-origin: left center;
+}
+.schedule-name { margin: 0; font-family: 'VG5000', Arial; font-size: 1rem; line-height: 1.2; overflow-wrap: break-word; }
+.schedule-desc {
+  margin: 0; font-family: 'Sporting Grotesque_Regular', Arial; font-size: 0.78rem; line-height: 1.35;
+  white-space: pre-wrap; overflow-wrap: break-word;
+}
+
+/* Phones: days stacked, empty days hidden */
+@media (max-width: 700px) {
+  .schedule-head, .schedule-weekbar { padding-left: 1rem; padding-right: 1rem; }
+  .schedule-grid { display: block; }
+  .schedule-col { border-right: 0; border-bottom: 1px solid black; }
+  .schedule-col.is-empty { display: none; }
+  .schedule-week:not(:last-child) .schedule-grid { border-bottom: 0; }
+  .schedule-dayhead { padding: 0.6rem 1rem; font-size: 1rem; }
+  .schedule-cards { padding: 0.9rem 1rem 1rem; min-height: 0; }
+  .schedule-time { font-size: 1.5rem; }
+  .schedule-name { font-size: 1.15rem; }
+  .schedule-desc { font-size: 0.9rem; }
+}
