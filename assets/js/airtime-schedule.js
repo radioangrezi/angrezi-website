@@ -1,109 +1,255 @@
-// Date functions
-function convertTime(timestamp) {
-  var d = new Date(timestamp * 1000),hh = d.getHours(),h = hh,min = ('0' + d.getMinutes()).slice(-2),time;
-  time = h+':'+min;
-  return time;
-}
-function convertDate(timestamp) {
-  // Weekday/month names come from _data/i18n.yml (weekdays/months) via the EN/DE switcher.
-  var d = new Date(timestamp * 1000),
-      I = window.ANGREZI_I18N || {},
-      enDays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
-      enMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  function fmt(lang) {
-    var days = (I.weekdays && I.weekdays[lang]) || enDays,
-        months = (I.months && I.months[lang]) || enMonths;
-    if (lang === 'de') return days[d.getDay()] + ', ' + d.getDate() + '. ' + months[d.getMonth()];
-    return days[d.getDay()] + ', ' + ('0' + d.getDate()).slice(-2) + ' ' + months[d.getMonth()];
+// Home page schedule: loads the next two weeks from LibreTime (week-info) and
+// renders them as a week grid: one block per week, seven day columns, show cards inside.
+// Fixed texts (weekday/month names, headings) come from _data/i18n.yml.
+// Show names and descriptions come from the studio server and are inserted
+// as plain text (never as HTML), so they cannot break or inject into the page.
+(function () {
+  var API_URL = "https://studio.radioangrezi.de/api/week-info?callback=?";
+  var FILTER_OUT = /untitled show|\(test\)/i; // hidden from the website
+  var EN_DAYS = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  var EN_MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+
+  // A text from _data/i18n.yml in one language, falling back to English, then to `fallback`.
+  function t(key, lang, fallback) {
+    var e = window.ANGREZI_I18N && window.ANGREZI_I18N[key];
+    if (!e) return fallback;
+    var v = e[lang];
+    return v !== undefined && v !== null && v !== ""
+      ? v
+      : e.en !== undefined
+        ? e.en
+        : fallback;
   }
-  return '<span class="i18n i18n-en" lang="en">' + fmt('en') + '</span>' +
-         '<span class="i18n i18n-de" lang="de">' + fmt('de') + '</span>';
-}
 
- var timeNow = Date.now()/1000;// - 86400;
+  // LibreTime sends "YYYY-MM-DD HH:MM:SS" in station time; read it as-is (Bremen time).
+  function parseTime(s) {
+    var p = String(s).split(/\D+/);
+    return new Date(
+      +p[0],
+      +p[1] - 1,
+      +p[2],
+      +(p[3] || 0),
+      +(p[4] || 0),
+      +(p[5] || 0),
+    );
+  }
 
-$(document).ready(function() {
-console.log("hej timo, a challenge is waiting for you at http://t30c.uiuiui.digital");
+  function pad(n) {
+    return ("0" + n).slice(-2);
+  }
+  function hhmm(d) {
+    return d.getHours() + ":" + pad(d.getMinutes());
+  }
+  function dayId(d) {
+    return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  }
+  function addDays(d, n) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  }
 
-$.ajaxSetup({
-  timeout: 5000,
-});
-$.getJSON("https://studio.radioangrezi.de/api/week-info?callback=?",function(calendarProgram){
-      var episode = "", episodeDay=false;
-      var episodeCounter = 0;
-      for(var x in calendarProgram) {
-        for (var y in calendarProgram[x]) {
-          var z = calendarProgram[x][y],
-              episodeName = z['instance_description'] || z['name'],
-              episodeDescription = z['description']
-              episodeDate = z['starts'],
-              episodeDateEnd = z['ends'];
+  // Element holding the same text in EN and DE; the language switcher shows one.
+  function bilingual(tag, cls, en, de) {
+    var $el = $("<" + tag + ">").addClass(cls);
+    $("<span class='i18n i18n-en' lang='en'></span>").text(en).appendTo($el);
+    $("<span class='i18n i18n-de' lang='de'></span>").text(de).appendTo($el);
+    return $el;
+  }
+  function bilingualKey(tag, cls, key, fallback) {
+    return bilingual(tag, cls, t(key, "en", fallback), t(key, "de", fallback));
+  }
 
-          // Angrezi: Filter out shows containing "test" or "untitled show"
-          var filterout_expr = /untitled show|\(test\)/i;
+  // "MON 07" / "MO 07"
+  function dayHeader(d, lang) {
+    var name = t("weekdays", lang, EN_DAYS)[d.getDay()];
+    return (
+      name.slice(0, lang === "de" ? 2 : 3).toUpperCase() +
+      " " +
+      pad(d.getDate())
+    );
+  }
+  // "07–13 DEC", "30 NOV – 06 DEC" / "07.–13. DEZ"
+  function weekRange(start, end, lang) {
+    var m = t("months", lang, EN_MONTHS);
+    var mon = function (d) {
+      return m[d.getMonth()].slice(0, 3).toUpperCase();
+    };
+    var dot = lang === "de" ? "." : "";
+    if (start.getMonth() === end.getMonth())
+      return (
+        pad(start.getDate()) +
+        dot +
+        "–" +
+        pad(end.getDate()) +
+        dot +
+        " " +
+        mon(end)
+      );
+    return (
+      pad(start.getDate()) +
+      dot +
+      " " +
+      mon(start) +
+      " – " +
+      pad(end.getDate()) +
+      dot +
+      " " +
+      mon(end)
+    );
+  }
 
-          if (filterout_expr.test(episodeName)) {
-            continue;
-          }
-
-          if (typeof episodeName !== 'undefined' && typeof episodeDate !== 'undefined') {
-
-            // start time
-            episodeDate = episodeDate.replace(/\W+/g, ',').split(',');
-            episodeDate = new Date(episodeDate[0], episodeDate[1]-1, episodeDate[2], episodeDate[3], episodeDate[4], episodeDate[5]);
-
-            // end time
-            episodeDateEnd = episodeDateEnd.replace(/\W+/g, ',').split(',');
-            episodeDateEnd = new Date(episodeDateEnd[0], episodeDateEnd[1]-1, episodeDateEnd[2], episodeDateEnd[3], episodeDateEnd[4], episodeDateEnd[5]);
-
-            var episodeDateUnix = episodeDate.getTime() / 1000,
-                episodeDateISO = moment.unix(episodeDateUnix).toISOString(),
-                episodeTime = convertTime(episodeDateUnix),
-                // episodeTime = episodeTime.replace(':00', '00'),
-
-                episodeDateEndUnix = episodeDateEnd.getTime() / 1000,
-                episodeDateEndISO = moment.unix(episodeDateEndUnix).toISOString(),
-                episodeTimeEnd = convertTime(episodeDateEndUnix),
-                // episodeTimeEnd = episodeTimeEnd.replace(':00', '00'),
-                currentEpisode = '';
-
-            if (typeof episodeName !== 'undefined' && timeNow < episodeDateEndUnix) {
-
-              if (timeNow < episodeDateEndUnix && timeNow >= episodeDateUnix) {
-                currentEpisode = ' current';
-              }
-
-              if (episodeDay !== convertDate(episodeDateUnix)) {
-                episodeDay = convertDate(episodeDateUnix);
-
-              $('.show-section').append("<article class='show-item-date'><h1 class='date'>"+episodeDay+"</h1></article>");
-
-              }
-              //episode = episode+"<div class='row calendar__show"+currentEpisode+"' itemprop='episode' itemscope itemtype='https://schema.org/RadioEpisode'><div class='xs-2' itemprop='publication' itemscope itemtype='https://schema.org/BroadcastEvent'><meta itemprop='startDate' content='"+episodeDateISO+"'><meta itemprop='endDate' content='"+episodeDateEndISO+"'>"+episodeTime+"</div><div class='xs-10' itemprop='name'>"+episodeName+"</div><div class='xs-10' itemprop='description'>"+episodeDescription+"</div></div><br/>";
-
-              episodeCounter++;
-              episode = "<article class='show-item' itemprop='episode' itemscope itemtype='https://schema.org/RadioEpisode'><p class='show-date'></p>" +
-              "<p class='show-date'>"+episodeDay+"</p>" +
-              "<div class='headlines'>" +
-              "<h1 class='show-time' itemprop='publication' itemscope itemtype='https://schema.org/BroadcastEvent'><meta itemprop='startDate' content='"+episodeDateISO+"'><meta itemprop='endDate' content='"+episodeDateEndISO+"'>"+episodeTime+"</h1>" +
-              "<h1 class='show-title' itemprop='name'>"+episodeName+"</h1>" +
-              "</div>"+
-              "<p itemprop='description' class='show-description'>"+episodeDescription+"</p>"+ 
-              "</article>"
-              $('.show-section').append(episode);
-            }
-          }
-        }
+  // All upcoming shows, grouped by calendar day.
+  function collectShows(program, nowMs) {
+    var byDay = {};
+    for (var key in program) {
+      var list = program[key];
+      if (!list || typeof list !== "object") continue; // skips "AIRTIME_API_VERSION"
+      for (var i in list) {
+        var show = list[i];
+        if (!show || typeof show !== "object") continue;
+        var title = show.instance_description || show.name;
+        if (!title || !show.starts || FILTER_OUT.test(title)) continue;
+        var start = parseTime(show.starts);
+        var end = parseTime(show.ends || show.starts);
+        if (end.getTime() <= nowMs) continue; // already over
+        (byDay[dayId(start)] = byDay[dayId(start)] || []).push({
+          start: start,
+          title: title,
+          description: show.description || "",
+        });
       }
-      if(episodeCounter < 1){
-        var t = document.querySelector('template#schedule-no-show-regular')
-        $('.show-section').append(document.importNode(t.content, true));
+    }
+    for (var id in byDay)
+      byDay[id].sort(function (a, b) {
+        return a.start - b.start;
+      });
+    return byDay;
+  }
+
+  function renderShow(show) {
+    var $card = $(
+      "<article class='schedule-card' itemscope itemtype='https://schema.org/RadioEpisode'></article>",
+    );
+    $("<time class='schedule-time'></time>")
+      .attr("datetime", show.start.toISOString())
+      .text(hhmm(show.start))
+      .appendTo($card);
+    $("<h3 class='schedule-name' itemprop='name'></h3>")
+      .text(show.title)
+      .appendTo($card);
+    if (show.description) {
+      $("<p class='schedule-desc' itemprop='description'></p>")
+        .text(show.description)
+        .appendTo($card);
+    }
+    return $card;
+  }
+
+  function renderWeek(monday, labelKey, labelFallback, byDay, today) {
+    var sunday = addDays(monday, 6);
+    var $week = $("<section class='schedule-week'></section>");
+    var $bar = $("<div class='schedule-weekbar'></div>");
+    $bar.append(
+      bilingual(
+        "span",
+        "",
+        t(labelKey, "en", labelFallback) +
+          " · " +
+          weekRange(monday, sunday, "en"),
+        t(labelKey, "de", labelFallback) +
+          " · " +
+          weekRange(monday, sunday, "de"),
+      ),
+    );
+    $week.append($bar);
+    var $grid = $("<div class='schedule-grid'></div>");
+    for (var i = 0; i < 7; i++) {
+      var day = addDays(monday, i);
+      var shows = byDay[dayId(day)] || [];
+      var $col = $("<div class='schedule-col'></div>");
+      if (!shows.length) $col.addClass("is-empty");
+      if (day < today) $col.addClass("is-past");
+      if (dayId(day) === dayId(today)) $col.addClass("is-today");
+      $col.append(
+        bilingual(
+          "div",
+          "schedule-dayhead",
+          dayHeader(day, "en"),
+          dayHeader(day, "de"),
+        ),
+      );
+      var $cards = $("<div class='schedule-cards'></div>");
+      if (shows.length)
+        shows.forEach(function (s) {
+          $cards.append(renderShow(s));
+        });
+      else
+        $cards.append(
+          "<span class='schedule-none' aria-hidden='true'>—</span>",
+        );
+      $col.append($cards);
+      $grid.append($col);
+    }
+    return $week.append($grid);
+  }
+
+  function showTemplate($section, id) {
+    var tpl = document.querySelector("template#" + id);
+    if (tpl) $section.append(document.importNode(tpl.content, true));
+  }
+
+  $(document).ready(function () {
+    var $section = $(".show-section");
+    if (!$section.length) return;
+    $.ajaxSetup({ timeout: 5000 });
+    $.getJSON(API_URL, function (program) {
+      var now = new Date();
+      var byDay = collectShows(program || {}, now.getTime());
+      if (!Object.keys(byDay).length) {
+        showTemplate($section, "schedule-no-show-regular");
+        return;
       }
-      //$('.calendar__data').append('<div class="row"><div class="xs-10 xs-offset-2"><h2>Live Schedule</h2></div></div>');
-      //$('.show-section').append(episode);
-    }).fail(function(){
-      // failed to load
-      var t = document.querySelector('template#schedule-fail')
-        $('.show-section').append(document.importNode(t.content, true));
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var monday = addDays(today, -((today.getDay() + 6) % 7));
+      var $head = $("<div class='schedule-head'></div>");
+      $head.append(
+        bilingualKey("h2", "schedule-title", "schedule_heading", "PROGRAMME"),
+      );
+      $section.append($head);
+      $section.append(
+        renderWeek(monday, "schedule_this_week", "THIS WEEK", byDay, today),
+      );
+      $section.append(
+        renderWeek(
+          addDays(monday, 7),
+          "schedule_next_week",
+          "NEXT WEEK",
+          byDay,
+          today,
+        ),
+      );
+    }).fail(function () {
+      showTemplate($section, "schedule-fail");
     });
-});
+  });
+})();
